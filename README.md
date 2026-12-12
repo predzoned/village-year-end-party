@@ -80,7 +80,7 @@ An app for one evening: the village community's year-end party. Each family chec
 
 Read the full spec in [`docs/mvp-business-spec/`](./docs/mvp-business-spec/README.md).
 
-The code is organized as **vertical slices**: one slice = one bounded context (one area of the business, such as `users` or `orders`). Each slice owns its contracts, domain rules, use cases, infrastructure and UI. Nothing outside a slice knows how it works inside.
+The code is organized as **vertical slices**: one slice = one bounded context (one area of the business, such as `attendance` or `raffle`). Each slice owns its contracts, domain rules, use cases, infrastructure and UI. Nothing outside a slice knows how it works inside.
 
 Inside each slice, **clean architecture** keeps the business rules in plain TypeScript, separate from the database and the UI. That makes the rules easy to test without a database, and lets you swap storage or move the API out of Next.js later without rewriting them.
 
@@ -99,8 +99,8 @@ flowchart TB
 
     subgraph features["features/ · one folder per business area"]
         direction LR
-        orders["<b>orders/</b><br/>your next slice"]
-        users["<b>users/</b><br/>the example slice"]
+        orders["<b>raffle/</b><br/>prizes and winners"]
+        users["<b>attendance/</b><br/>families, photos, gifts"]
     end
 
     kernel["<b>kernel/</b><br/>Small generic tools<br/><i>UI kit, auth, http helpers</i>"]
@@ -129,12 +129,12 @@ flowchart TB
         page(["<b>app/…/page.tsx</b><br/>a page is opened"])
     end
 
-    subgraph slice["features/users/"]
+    subgraph slice["features/attendance/"]
         queries["<b>ui/queries.ts</b><br/>the UI's only door to the server"]
         actions["<b>actions.ts</b><br/>checks the input, then passes it on"]
         server["<b>server.ts</b><br/>plugs the pieces together"]
-        application["<b>application/</b><br/>use cases · <i>“create a user”</i>"]
-        domain["<b>domain/</b><br/>business rules · <i>“emails are unique”</i>"]
+        application["<b>application/</b><br/>use cases · <i>“check in a family”</i>"]
+        domain["<b>domain/</b><br/>business rules · <i>“a number is never reused”</i>"]
         infra["<b>infra/</b><br/>database, ids, outside APIs"]
     end
 
@@ -192,6 +192,7 @@ Follow these steps to run the project on your computer.
   ```sh
   corepack enable
   ```
+* **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** and the **[Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)**. They run the database on your computer.
 * **[Claude Code](https://claude.com/claude-code)** (optional). Only needed if you want the project's AI plugins; see [Claude Code plugins](#claude-code-plugins).
 
 ### Installation
@@ -209,10 +210,24 @@ Follow these steps to run the project on your computer.
    ```sh
    pnpm env:init
    ```
-4. Start the development server, then open [http://localhost:3000](http://localhost:3000)
+4. Open Docker Desktop, then start the app
    ```sh
-   pnpm dev
+   pnpm party:start
    ```
+5. Open [http://localhost:3000](http://localhost:3000) in Chrome. To put it in its own window, open Chrome's menu and choose **Cast, save, and share > Install page as app**.
+
+The first start downloads the database, so it needs internet. After that, everything works offline.
+
+### Party night
+
+1. Open Docker Desktop and run `pnpm party:start`. Leave that terminal open.
+2. The first screen is the check-in screen; families can use it without a PIN.
+3. **Staff area** asks for the staff PIN. The first time, it asks you to choose one, so do that before the first family arrives.
+4. Add the raffle prizes under **Prizes**.
+5. After a practice run, clear everything under **Settings**. The PIN stays.
+6. Forgot the PIN? Run `pnpm pin:reset`, then choose a new one in the staff area. No party data is lost.
+
+All data lives in a Docker volume on this computer. `docker compose down -v` deletes it for good. Use `pnpm db:start` and not `supabase start`, which would open the database to everyone on the same Wi-Fi.
 
 ### Claude Code plugins
 
@@ -256,6 +271,9 @@ Read [`AGENTS.md`](./AGENTS.md) for the full conventions; this section is the qu
 ### Scripts
 
 ```sh
+pnpm party:start # start the database, build the app and serve it at http://localhost:3000
+pnpm db:start   # start the database only (needed before pnpm dev)
+pnpm pin:reset  # forget the staff PIN, so a new one can be set
 pnpm dev        # start the dev server at http://localhost:3000
 pnpm check      # Biome: lint + format, apply safe fixes
 pnpm lint       # Biome: check only
@@ -276,41 +294,41 @@ pnpm doc:split <source.md> <out-dir> # split a long markdown file into one linke
 ```
 src/
 ├── app/                      # Next routing only, zero logic
-│   ├── site.ts               # product name and tagline for the layout and home page
-│   └── (app)/users/page.tsx  # Server Component; calls the slice's server.ts directly
-├── features/users/           # the example slice
-│   ├── contracts/            # zod schemas + DTO types; the slice's public shape
-│   ├── domain/               # User entity, invariants, IUserRepository, IIdGenerator
-│   ├── application/          # UsersService (use cases); depends on interfaces only
-│   ├── infra/
-│   │   ├── in-memory/        # test doubles; also the placeholder store until a db arrives
-│   │   └── crypto/           # CryptoIdGenerator (randomUUID)
-│   ├── ui/                   # UserList, CreateUserForm, queries.ts (the only way ui/ reaches the server)
-│   ├── actions.ts            # "use server"; parses input, calls server.ts
-│   ├── server.ts             # composition root; how app/ reads and writes data
-│   ├── index.ts              # server-safe exports for other slices
-│   └── ui.ts                 # React exports for other slices and app/
+│   ├── page.tsx              # the check-in screen, no PIN
+│   ├── (auth)/unlock/        # set or enter the staff PIN
+│   ├── (app)/…               # staff pages: attendance, gift-exchange, raffle, draws, settings
+│   └── api/photos/[number]/  # family photos, staff only
+├── features/
+│   ├── attendance/           # families, numbers, photos, gifts
+│   ├── gift-exchange/        # who receives which gift
+│   ├── raffle/               # prizes and winners
+│   ├── staff-access/         # the staff PIN
+│   └── party-reset/          # clears all party data
 └── kernel/                   # small, generic, knows no slice
-    ├── server/http/          # helpers for route handlers (isAuthorizedBySecret)
-    └── ui/                   # shadcn/ui components (pnpm shadcn add <name>)
+    ├── server/db/            # database connection; runExclusively() makes writes wait for each other
+    ├── server/random/        # secure, even random numbers for the draws
+    └── ui/                   # shadcn/ui components, the roulette and the confetti
+supabase/migrations/          # the database tables, as SQL
+compose.yaml                  # the database, reachable from this computer only
 ```
 
 Every folder has its own `__tests__/` next to the code it tests. `application/` tests run against `infra/in-memory/`, so no database is needed.
 
 ### How a request flows
 
-- **Page** `app/(app)/users/page.tsx` -> `listUsers()` in `features/users/server.ts` -> `UsersService` -> `IUserRepository`.
-- **Browser** `CreateUserForm` -> `ui/queries.ts` -> `createUserAction()` in `actions.ts` (a Server Action) -> `createUser()` in `server.ts`.
-- `server.ts` returns `contracts/` types only, never domain objects or db rows. Domain errors are translated there into result types (see `CreateUserResult`).
+- **Page** `app/(app)/attendance/page.tsx` -> `getAttendance()` in `features/attendance/server.ts` -> `AttendanceService` -> `IFamilyRepository`.
+- **Browser** `CheckInForm` -> `ui/queries.ts` -> `checkInFamilyAction()` in `actions.ts` (a Server Action) -> `checkInFamily()` in `server.ts`.
+- `server.ts` returns `contracts/` types only, never domain objects or db rows. Domain errors are translated there into result types (see `CheckInResult`).
+- Every staff page and every staff action checks the PIN itself with `features/staff-access`.
 
 ### Add a slice
 
-1. Copy the folder shape of `features/users` (`contracts`, `domain`, `application`, `infra/in-memory`, `ui`, `actions.ts`, `server.ts`, `index.ts`, `ui.ts`). Nothing to configure: the Biome rules and the convention tests apply to every folder under `features/` automatically.
+1. Copy the folder shape of `features/raffle` (`contracts`, `domain`, `application`, `infra/in-memory`, `ui`, `actions.ts`, `server.ts`, `index.ts`, `ui.ts`). Nothing to configure: the Biome rules and the convention tests apply to every folder under `features/` automatically.
 2. Add pages under `app/(app)/<slice>/`; they import only `@/features/<slice>/server`, `contracts` and `ui`. Writes from the browser go through `actions.ts`, reached via `ui/queries.ts`.
 
 ### Reach another slice
 
-Define what you need as an interface in your own `domain/` (e.g. `orders/domain/IUserLookup.ts`), implement it with an adapter in `orders/infra/` that imports `@/features/users` (its `index.ts`), and wire the adapter in `orders/server.ts`. `orders/domain` and `orders/application` never mention `users`.
+Define what you need as an interface in your own `domain/` (e.g. `raffle/domain/raffle-entry-list.ts`), implement it with an adapter in `raffle/infra/` that imports `@/features/attendance` (its `index.ts`), and wire the adapter in `raffle/server.ts`. `raffle/domain` and `raffle/application` never mention `attendance`.
 
 ### Move the API out of Next.js
 
@@ -318,7 +336,7 @@ Server Actions are used for now, but nothing depends on them except `actions.ts`
 
 ### Swap the storage
 
-Add `features/<slice>/infra/<tech>/` (for example a Drizzle repository) and change one line in `server.ts`. The in-memory repository stays for tests.
+The slices store data with Drizzle in `features/<slice>/infra/drizzle/`. To use something else, add `features/<slice>/infra/<tech>/` and change one line in `server.ts`. The in-memory repository stays for tests.
 
 ### Import rules
 

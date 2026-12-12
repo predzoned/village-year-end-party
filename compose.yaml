@@ -1,0 +1,24 @@
+# The party database: Supabase's own Postgres, run locally. Start it with `pnpm db:start`.
+# Not `supabase start`: that opens the database to everyone on the same Wi-Fi, and it holds families' names and photos.
+name: village-year-end-party
+
+services:
+  database:
+    image: public.ecr.aws/supabase/postgres:17.11.0.004
+    restart: unless-stopped
+    ports:
+      # Keep 127.0.0.1: only programs on this computer can connect, which is why a simple password is enough.
+      - "127.0.0.1:55322:5432"
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  # All party data lives here. `docker compose down -v` would delete it for good.
+  database:
