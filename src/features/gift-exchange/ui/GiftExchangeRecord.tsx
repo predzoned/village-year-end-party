@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ShortAddress } from "@/features/attendance/ui";
 import type { GiftExchangeDto } from "../contracts/gift-exchange-dto";
 
 const TIME_FORMAT = new Intl.DateTimeFormat("en-PH", {
@@ -38,11 +39,14 @@ export function GiftExchangeRecord({
       <RecordRow drawnAt={starter.drawnAt}>
         <strong>First to spin</strong>: #{starter.family.number}{" "}
         {starter.family.name}
+        <ShortAddress family={starter.family} />
       </RecordRow>
       {handouts.map(({ receiver, giver, drawnAt }) => (
         <RecordRow key={receiver.number} drawnAt={drawnAt}>
-          <strong>Gift {giver.number}</strong> from {giver.name} went to #
-          {receiver.number} {receiver.name}
+          <strong>Gift {giver.number}</strong> from {giver.name}
+          <ShortAddress family={giver} /> went to #{receiver.number}{" "}
+          {receiver.name}
+          <ShortAddress family={receiver} />
         </RecordRow>
       ))}
     </ol>

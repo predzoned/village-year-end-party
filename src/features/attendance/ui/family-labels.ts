@@ -10,6 +10,10 @@ export function addressLabel({ block, lot }: FamilyAddress): string {
   return `Block ${block} Lot ${lot}`;
 }
 
+export function shortAddressLabel({ block, lot }: FamilyAddress): string {
+  return `B${block} L${lot}`;
+}
+
 export function familyTitle(family: FamilyTitle): string {
   return `#${family.number}. ${family.name}, ${addressLabel(family)}`;
 }

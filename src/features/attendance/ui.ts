@@ -6,3 +6,4 @@ export { FamilyCard } from "./ui/FamilyCard";
 export { FamilyEditorPanel } from "./ui/FamilyEditorPanel";
 export { FamilySearch } from "./ui/FamilySearch";
 export { PrivacyNotice } from "./ui/PrivacyNotice";
+export { ShortAddress } from "./ui/ShortAddress";

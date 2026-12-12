@@ -1,3 +1,4 @@
+import { ShortAddress } from "@/features/attendance/ui";
 import type { RaffleDrawDto } from "../contracts/raffle-dto";
 
 const TIME_FORMAT = new Intl.DateTimeFormat("en-PH", {
@@ -24,6 +25,7 @@ export function RaffleDrawList({ draws }: { draws: RaffleDrawDto[] }) {
           <p>
             <strong>{draw.prizeName}</strong>: #{draw.family.number}{" "}
             {draw.family.name}
+            <ShortAddress family={draw.family} />
             {draw.isSetAside ? (
               <span className="text-muted-foreground"> (spun again)</span>
             ) : null}
