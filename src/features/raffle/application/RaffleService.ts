@@ -1,4 +1,8 @@
-import type { AddPrizeInput, DrawWinnerInput } from "../contracts/raffle-dto";
+import type {
+  AddPrizeInput,
+  DrawWinnerInput,
+  RedrawWinnerInput,
+} from "../contracts/raffle-dto";
 import type { IIdGenerator } from "../domain/IIdGenerator";
 import type { IRaffleRepository } from "../domain/IRaffleRepository";
 import type { IRandomPicker } from "../domain/IRandomPicker";
@@ -18,6 +22,8 @@ type RaffleServiceDependencies = {
 };
 
 type LoadedRaffle = { raffle: Raffle; families: RaffleEntrant[] };
+
+type Spin = { spinId: string; random: IRandomPicker; now: Date };
 
 type WinnerDraw = {
   draw: RaffleDraw;
@@ -54,7 +60,26 @@ export class RaffleService {
     await this.deps.raffles.save(raffle);
   }
 
-  async drawWinner({ prizeId, spinId }: DrawWinnerInput): Promise<WinnerDraw> {
+  drawWinner({ prizeId, spinId }: DrawWinnerInput): Promise<WinnerDraw> {
+    return this.spinOnce(spinId, (raffle, spin) =>
+      raffle.drawWinner({ prizeId, ...spin }),
+    );
+  }
+
+  redrawWinner({ drawId, spinId }: RedrawWinnerInput): Promise<WinnerDraw> {
+    return this.spinOnce(spinId, (raffle, spin) =>
+      raffle.redrawWinner({ drawId, ...spin }),
+    );
+  }
+
+  clear(): Promise<void> {
+    return this.deps.raffles.clear();
+  }
+
+  private async spinOnce(
+    spinId: string,
+    drawFrom: (raffle: Raffle, spin: Spin) => RaffleDraw,
+  ): Promise<WinnerDraw> {
     const { raffle, families } = await this.load();
     const earlierDraw = raffle.findDraw(spinId);
     if (earlierDraw) {
@@ -65,9 +90,8 @@ export class RaffleService {
       };
     }
 
-    const entriesInSpin = raffle.entriesInNextSpin(prizeId);
-    const draw = raffle.drawWinner({
-      prizeId,
+    const entriesInSpin = raffle.entriesInNextSpin();
+    const draw = drawFrom(raffle, {
       spinId,
       random: this.deps.random,
       now: this.deps.now(),
@@ -75,15 +99,5 @@ export class RaffleService {
     await this.deps.entryList.closeRemovals();
     await this.deps.raffles.save(raffle);
     return { draw, entriesInSpin, families };
-  }
-
-  async setAside(drawId: string): Promise<void> {
-    const { raffle } = await this.load();
-    raffle.setAside(drawId, this.deps.now());
-    await this.deps.raffles.save(raffle);
-  }
-
-  clear(): Promise<void> {
-    return this.deps.raffles.clear();
   }
 }

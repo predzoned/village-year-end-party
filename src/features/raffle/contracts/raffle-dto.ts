@@ -19,7 +19,6 @@ export const prizeDtoSchema = z.object({
   quantity: z.number().int().min(1),
   leftToDraw: z.number().int().min(0),
   hasWinner: z.boolean(),
-  entriesInNextSpin: z.array(z.number()),
 });
 export type PrizeDto = z.infer<typeof prizeDtoSchema>;
 
@@ -36,7 +35,7 @@ export type RaffleDrawDto = z.infer<typeof raffleDrawDtoSchema>;
 export const raffleDtoSchema = z.object({
   prizes: z.array(prizeDtoSchema),
   draws: z.array(raffleDrawDtoSchema),
-  entriesLeft: z.number(),
+  entriesInNextSpin: z.array(z.number()),
 });
 export type RaffleDto = z.infer<typeof raffleDtoSchema>;
 
@@ -55,7 +54,7 @@ export const addPrizeInputSchema = z.object({
 export type AddPrizeInput = z.infer<typeof addPrizeInputSchema>;
 
 export const prizeIdSchema = z.uuid();
-export const raffleDrawIdSchema = z.uuid();
+const raffleDrawIdSchema = z.uuid();
 
 // The screen makes one spinId per spin, so pressing twice sends the same id and makes one draw (BR-GEN-3).
 export const drawWinnerInputSchema = z.object({
@@ -64,12 +63,19 @@ export const drawWinnerInputSchema = z.object({
 });
 export type DrawWinnerInput = z.infer<typeof drawWinnerInputSchema>;
 
+export const redrawWinnerInputSchema = z.object({
+  drawId: raffleDrawIdSchema,
+  spinId: raffleDrawIdSchema,
+});
+export type RedrawWinnerInput = z.infer<typeof redrawWinnerInputSchema>;
+
 export type RaffleRefusal =
   | "prize-not-found"
   | "prize-has-winner"
   | "none-left-of-prize"
   | "no-entries-left"
-  | "not-the-latest-draw";
+  | "not-the-latest-draw"
+  | "nobody-else-to-draw";
 
 export type RaffleChangeResult =
   | { ok: true }

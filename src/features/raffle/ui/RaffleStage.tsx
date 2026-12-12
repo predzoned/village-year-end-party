@@ -19,6 +19,14 @@ function firstPrizeLeft(prizes: PrizeDto[]): PrizeDto | null {
   return prizes.find((prize) => prize.leftToDraw > 0) ?? null;
 }
 
+function stageHeading(
+  spinningDraw: RaffleDrawDto | null,
+  nextPrize: PrizeDto | null,
+): string {
+  if (spinningDraw) return `Spinning for: ${spinningDraw.prizeName}`;
+  return nextPrize ? `Next prize: ${nextPrize.name}` : "The raffle is finished";
+}
+
 function Winner({ draw }: { draw: RaffleDrawDto }) {
   return (
     <section className="flex flex-col gap-4">
@@ -34,11 +42,11 @@ function Winner({ draw }: { draw: RaffleDrawDto }) {
 function LatestResult({
   draw,
   isBusy,
-  onSetAside,
+  onSpinAgain,
 }: {
   draw: RaffleDrawDto;
   isBusy: boolean;
-  onSetAside: (drawId: string) => void;
+  onSpinAgain: (drawId: string) => void;
 }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
@@ -46,9 +54,9 @@ function LatestResult({
       <Button
         variant="outline"
         disabled={isBusy}
-        onClick={() => onSetAside(draw.id)}
+        onClick={() => onSpinAgain(draw.id)}
       >
-        Not here, set aside
+        Spin again for this prize
       </Button>
     </p>
   );
@@ -60,17 +68,18 @@ export function RaffleStage({ raffle }: { raffle: RaffleDto }) {
     spin,
     isBusy,
     errorMessage,
-    startSpin,
+    spinForPrize,
+    spinAgain,
     showResult,
     prepareNextSpin,
-    setAside,
   } = useRaffleSpin();
 
   const pickedPrize = raffle.prizes.find(
     (prize) => prize.id === pickedPrizeId && prize.leftToDraw > 0,
   );
   const prize = pickedPrize ?? firstPrizeLeft(raffle.prizes);
-  const entries = spin?.entriesInSpin ?? prize?.entriesInNextSpin ?? [];
+  const entriesWaiting = prize ? raffle.entriesInNextSpin : [];
+  const entries = spin?.entriesInSpin ?? entriesWaiting;
   const latestDraw = raffle.draws.at(-1);
 
   if (raffle.prizes.length === 0) {
@@ -117,24 +126,20 @@ export function RaffleStage({ raffle }: { raffle: RaffleDto }) {
                 size="xl"
                 variant="outline"
                 disabled={isBusy}
-                onClick={() => setAside(spin.draw.id)}
+                onClick={() => spinAgain(spin.draw.id)}
               >
-                Not here, set aside
+                Spin again for this prize
               </Button>
             </div>
           </>
         ) : (
           <>
             <h2 className="text-balance text-4xl">
-              {prize
-                ? spin
-                  ? `Spinning for: ${spin.draw.prizeName}`
-                  : `Next prize: ${prize.name}`
-                : "The raffle is finished"}
+              {stageHeading(spin?.draw ?? null, prize)}
             </h2>
             <PrizePicker
               prizes={raffle.prizes}
-              chosenPrizeId={prize?.id ?? null}
+              chosenPrizeId={spin?.draw.prizeId ?? prize?.id ?? null}
               isDisabled={isBusy}
               onChoose={setPickedPrizeId}
             />
@@ -143,16 +148,16 @@ export function RaffleStage({ raffle }: { raffle: RaffleDto }) {
                 size="xl"
                 className="h-20 self-start px-12 font-heading text-4xl"
                 disabled={isBusy || entries.length === 0}
-                onClick={() => startSpin(prize.id)}
+                onClick={() => spinForPrize(prize.id)}
               >
                 {spin ? "Spinning…" : "Spin"}
               </Button>
             ) : null}
-            {latestDraw && !latestDraw.isSetAside && !spin ? (
+            {latestDraw && !spin ? (
               <LatestResult
                 draw={latestDraw}
                 isBusy={isBusy}
-                onSetAside={setAside}
+                onSpinAgain={spinAgain}
               />
             ) : null}
           </>

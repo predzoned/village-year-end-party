@@ -2,6 +2,6 @@
 export {
   addPrizeAction as addPrize,
   drawWinnerAction as drawWinner,
+  redrawWinnerAction as redrawWinner,
   removePrizeAction as removePrize,
-  setDrawAsideAction as setDrawAside,
 } from "../actions";

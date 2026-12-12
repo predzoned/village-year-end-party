@@ -9,6 +9,7 @@ import {
   type RaffleChangeResult,
   type RaffleDrawDto,
   type RaffleDto,
+  type RedrawWinnerInput,
   raffleDrawDtoSchema,
   raffleDtoSchema,
 } from "./contracts/raffle-dto";
@@ -37,7 +38,6 @@ function toPrizeDto(prize: Prize, raffle: Raffle): PrizeDto {
     quantity: prize.quantity,
     leftToDraw: raffle.leftToDraw(prize.id),
     hasWinner: raffle.hasWinner(prize.id),
-    entriesInNextSpin: raffle.entriesInNextSpin(prize.id),
   };
 }
 
@@ -66,12 +66,26 @@ async function toChangeResult(
   }
 }
 
+async function toDrawResult(
+  spin: () => ReturnType<RaffleService["drawWinner"]>,
+): Promise<DrawWinnerResult> {
+  try {
+    const { draw, entriesInSpin, families } = await runExclusively(spin);
+    return { ok: true, draw: toDrawDto(draw, families), entriesInSpin };
+  } catch (error) {
+    if (error instanceof RaffleRefusedError) {
+      return { ok: false, error: error.refusal };
+    }
+    throw error;
+  }
+}
+
 export async function getRaffle(): Promise<RaffleDto> {
   const { raffle, families } = await service.load();
   return raffleDtoSchema.parse({
     prizes: raffle.prizes.map((prize) => toPrizeDto(prize, raffle)),
     draws: raffle.drawsInOrder.map((draw) => toDrawDto(draw, families)),
-    entriesLeft: raffle.familiesWithoutPrize().length,
+    entriesInNextSpin: raffle.entriesInNextSpin(),
   });
 }
 
@@ -83,24 +97,14 @@ export function removePrize(prizeId: string): Promise<RaffleChangeResult> {
   return toChangeResult(() => service.removePrize(prizeId));
 }
 
-export async function drawWinner(
-  input: DrawWinnerInput,
-): Promise<DrawWinnerResult> {
-  try {
-    const { draw, entriesInSpin, families } = await runExclusively(() =>
-      service.drawWinner(input),
-    );
-    return { ok: true, draw: toDrawDto(draw, families), entriesInSpin };
-  } catch (error) {
-    if (error instanceof RaffleRefusedError) {
-      return { ok: false, error: error.refusal };
-    }
-    throw error;
-  }
+export function drawWinner(input: DrawWinnerInput): Promise<DrawWinnerResult> {
+  return toDrawResult(() => service.drawWinner(input));
 }
 
-export function setDrawAside(drawId: string): Promise<RaffleChangeResult> {
-  return toChangeResult(() => service.setAside(drawId));
+export function redrawWinner(
+  input: RedrawWinnerInput,
+): Promise<DrawWinnerResult> {
+  return toDrawResult(() => service.redrawWinner(input));
 }
 
 export function clearRaffle(): Promise<void> {

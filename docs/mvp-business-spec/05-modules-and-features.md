@@ -167,7 +167,8 @@
 - BR-RAF-3 Only families that brought a gift are in the raffle.
 - BR-RAF-4 Each of them has exactly one entry.
 - BR-RAF-5 A family that won a prize leaves the raffle ([D-8](09-defaults-open-questions-and-decisions.md)).
-- BR-RAF-6 When the winner is not present, the Host can set the result aside and spin again. That family is not in the new spin for that prize, but stays in the raffle for later prizes. Every result that was set aside stays in the record of draws ([D-9](09-defaults-open-questions-and-decisions.md)).
+- BR-RAF-6 When the winner has already left the venue, the Host can spin again for the same prize, as often as needed. The family that left is out of the raffle for every later spin, and the roulette no longer shows its number. The raffle screen does not announce this. The first result stays in the record of draws, marked "spun again".
+- BR-RAF-7 Only the latest result can be spun again. When no other family is left to draw, the result stays.
 
 **Acceptance criteria.**
 
@@ -179,3 +180,7 @@
   Given every family with a gift has already won
   When the Host tries to spin
   Then the product refuses and says no entries are left
+- **Scenario: The winner has already left**
+  Given #5 won the "Rice cooker" but has left the venue
+  When the Host spins again for this prize
+  Then another family wins the "Rice cooker", #5 is in no later spin, and the record of draws shows both results

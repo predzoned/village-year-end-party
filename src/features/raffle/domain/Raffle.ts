@@ -16,6 +16,8 @@ type SpinRequest = {
   now: Date;
 };
 
+type RedrawRequest = Omit<SpinRequest, "prizeId"> & { drawId: string };
+
 export class Raffle {
   private constructor(private props: RaffleProps) {}
 
@@ -43,9 +45,6 @@ export class Raffle {
     this.props = {
       ...this.props,
       prizes: this.props.prizes.filter((prize) => prize.id !== prizeId),
-      drawsInOrder: this.props.drawsInOrder.map((draw) =>
-        draw.prizeId === prizeId ? { ...draw, prizeId: null } : draw,
-      ),
     };
   }
 
@@ -60,24 +59,14 @@ export class Raffle {
     return this.getPrize(prizeId).quantity - winnerCount;
   }
 
-  familiesWithoutPrize(): number[] {
-    const winners = new Set(
-      this.winningDraws().map((draw) => draw.familyNumber),
+  // A number that came up leaves the raffle for good, whether the family got the prize (BR-RAF-5)
+  // or had already left the venue (BR-RAF-6).
+  entriesInNextSpin(): number[] {
+    const drawnNumbers = new Set(
+      this.props.drawsInOrder.map((draw) => draw.familyNumber),
     );
     return this.props.familyNumbersWithGift.filter(
-      (number) => !winners.has(number),
-    );
-  }
-
-  // A family set aside for this prize sits out its new spins, but stays in for other prizes (BR-RAF-6).
-  entriesInNextSpin(prizeId: string): number[] {
-    const setAsideForPrize = new Set(
-      this.props.drawsInOrder
-        .filter((draw) => draw.prizeId === prizeId && draw.setAsideAt !== null)
-        .map((draw) => draw.familyNumber),
-    );
-    return this.familiesWithoutPrize().filter(
-      (number) => !setAsideForPrize.has(number),
+      (number) => !drawnNumbers.has(number),
     );
   }
 
@@ -90,7 +79,7 @@ export class Raffle {
     if (this.leftToDraw(prizeId) < 1) {
       throw new RaffleRefusedError("none-left-of-prize");
     }
-    const entries = this.entriesInNextSpin(prizeId);
+    const entries = this.entriesInNextSpin();
     if (entries.length === 0) throw new RaffleRefusedError("no-entries-left");
 
     const draw: RaffleDraw = {
@@ -108,21 +97,24 @@ export class Raffle {
     return draw;
   }
 
-  // Only the latest result can be set aside: the Host sees right away that nobody stands up,
-  // and an older win cannot be taken back later (BR-GEN-5).
-  setAside(drawId: string, now: Date): void {
+  // Only the latest result can be drawn again: the Host sees right away that nobody stands up,
+  // and an older win cannot be taken back later (BR-RAF-7).
+  redrawWinner({ drawId, ...spin }: RedrawRequest): RaffleDraw {
     const latestDraw = this.props.drawsInOrder.at(-1);
-    if (latestDraw?.id !== drawId) {
+    if (!latestDraw?.prizeId || latestDraw.id !== drawId) {
       throw new RaffleRefusedError("not-the-latest-draw");
     }
-    if (latestDraw.setAsideAt) return;
+    if (this.entriesInNextSpin().length === 0) {
+      throw new RaffleRefusedError("nobody-else-to-draw");
+    }
     this.props = {
       ...this.props,
       drawsInOrder: [
         ...this.props.drawsInOrder.slice(0, -1),
-        { ...latestDraw, setAsideAt: now },
+        { ...latestDraw, setAsideAt: spin.now },
       ],
     };
+    return this.drawWinner({ ...spin, prizeId: latestDraw.prizeId });
   }
 
   private winningDraws(): RaffleDraw[] {

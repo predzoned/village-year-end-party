@@ -33,7 +33,7 @@ export class DrizzleRaffleRepository implements IRaffleRepository {
         .values(draw)
         .onConflictDoUpdate({
           target: raffleDrawsTable.id,
-          set: { prizeId: draw.prizeId, setAsideAt: draw.setAsideAt },
+          set: { setAsideAt: draw.setAsideAt },
         });
     }
     await this.database()

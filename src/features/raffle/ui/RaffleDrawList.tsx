@@ -25,10 +25,7 @@ export function RaffleDrawList({ draws }: { draws: RaffleDrawDto[] }) {
             <strong>{draw.prizeName}</strong>: #{draw.family.number}{" "}
             {draw.family.name}
             {draw.isSetAside ? (
-              <span className="text-muted-foreground">
-                {" "}
-                (not here, set aside)
-              </span>
+              <span className="text-muted-foreground"> (spun again)</span>
             ) : null}
           </p>
         </li>

@@ -10,9 +10,10 @@ import {
   drawWinnerInputSchema,
   prizeIdSchema,
   type RaffleChangeResult,
-  raffleDrawIdSchema,
+  type RedrawWinnerInput,
+  redrawWinnerInputSchema,
 } from "./contracts/raffle-dto";
-import { addPrize, drawWinner, removePrize, setDrawAside } from "./server";
+import { addPrize, drawWinner, redrawWinner, removePrize } from "./server";
 
 export async function addPrizeAction(
   input: AddPrizeInput,
@@ -38,10 +39,10 @@ export async function drawWinnerAction(
   return drawWinner(spin);
 }
 
-export async function setDrawAsideAction(
-  drawId: string,
-): Promise<RaffleChangeResult> {
-  const id = raffleDrawIdSchema.parse(drawId);
+export async function redrawWinnerAction(
+  input: RedrawWinnerInput,
+): Promise<DrawWinnerResult> {
+  const spin = redrawWinnerInputSchema.parse(input);
   await assertStaffAreaIsUnlocked();
-  return setDrawAside(id);
+  return redrawWinner(spin);
 }

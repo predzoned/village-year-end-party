@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   addPrizeAction,
   drawWinnerAction,
+  redrawWinnerAction,
   removePrizeAction,
-  setDrawAsideAction,
 } from "../actions";
 
 const ID = "7f1b7f9e-7d52-4f4e-9d62-2f3f7f0f3c11";
@@ -11,8 +11,8 @@ const { server } = vi.hoisted(() => ({
   server: {
     addPrize: vi.fn(),
     drawWinner: vi.fn(),
+    redrawWinner: vi.fn(),
     removePrize: vi.fn(),
-    setDrawAside: vi.fn(),
   },
 }));
 
@@ -27,7 +27,7 @@ describe("raffle actions", () => {
       addPrizeAction({ name: "Fan", quantity: 1 }),
       removePrizeAction(ID),
       drawWinnerAction({ prizeId: ID, spinId: ID }),
-      setDrawAsideAction(ID),
+      redrawWinnerAction({ drawId: ID, spinId: ID }),
     ];
     for (const attempt of attempts) {
       await expect(attempt).rejects.toThrow("locked");

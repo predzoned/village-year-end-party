@@ -13,7 +13,6 @@
 | D-5 | [BR-ATT-11](05-modules-and-features.md) | Gifts lock when the exchange starts | Late gifts must still be accepted |
 | D-7 | [BR-GEX-4](05-modules-and-features.md) | A family does not get its own gift | Getting your own gift back is part of the fun |
 | D-8 | [BR-RAF-5](05-modules-and-features.md) | A family wins at most one raffle prize | Families can win more than once |
-| D-9 | [BR-RAF-6](05-modules-and-features.md) | Absent winners can be redrawn | Absent winners still get the prize |
 | D-10 | [BR-GEN-6](06-cross-cutting-business-rules.md) | All data can be cleared by hand | No practice run is planned |
 | D-11 | 7 | Up to 300 families | More are expected |
 | D-12 | [BR-ATT-12](05-modules-and-features.md) | A check-in can be removed only before the first draw | A family must be removable later too |
@@ -27,6 +26,7 @@ None.
 ## 9.3 Decisions made during specification
 
 - Only families that brought gifts can win raffle prizes.
+- When a raffle winner has already left, the Host spins again for the same prize. The family that left is out of the raffle, and its result stays in the record (was D-9).
 - The roulette number is the gift to be handed out.
 - In the gift exchange, the first family is picked at random, and the family whose gift was drawn goes next. This replaces calling families in number order (was D-6).
 - One gift per family. Only families that brought one receive one, for fairness.

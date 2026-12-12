@@ -7,8 +7,11 @@ const REFUSAL_MESSAGES: Record<RaffleRefusal, string> = {
   "prize-not-found": "This prize is no longer on the list.",
   "prize-has-winner": "This prize already has a winner, so it stays.",
   "none-left-of-prize": "Every one of this prize has been won.",
-  "no-entries-left": "No entries are left for this prize.",
-  "not-the-latest-draw": "Only the latest result can be set aside.",
+  "no-entries-left": "No entries are left in the raffle.",
+  "not-the-latest-draw":
+    "Only the latest prize can be spun again. The screen was updated.",
+  "nobody-else-to-draw":
+    "No other family is left to draw, so this result stays.",
 };
 
 export function raffleRefusalMessage(refusal: RaffleRefusal): string {

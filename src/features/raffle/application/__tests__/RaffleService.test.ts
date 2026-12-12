@@ -38,6 +38,20 @@ describe("RaffleService", () => {
     expect((await service.load()).raffle.drawsInOrder).toHaveLength(1);
   });
 
+  it("spins again once when the button is pressed twice (BR-GEN-3, BR-RAF-6)", async () => {
+    await service.drawWinner({ prizeId: PRIZE_ID, spinId: "spin-1" });
+    const spin = { drawId: "spin-1", spinId: "spin-2" };
+    const first = await service.redrawWinner(spin);
+    const second = await service.redrawWinner(spin);
+
+    expect(first.entriesInSpin).toEqual([3]);
+    expect(second.draw).toEqual(first.draw);
+    const { raffle } = await service.load();
+    expect(raffle.drawsInOrder.map((draw) => draw.familyNumber)).toEqual([
+      1, 3,
+    ]);
+  });
+
   it("closes check-in removal with the first draw (BR-ATT-12)", async () => {
     expect(entryList.areRemovalsClosed).toBe(false);
     await service.drawWinner({ prizeId: PRIZE_ID, spinId: "spin-1" });
