@@ -1,3 +1,4 @@
+import type { ExchangeStarter } from "./ExchangeStarter";
 import { GiftDrawRefusedError } from "./GiftDrawRefusedError";
 import type { GiftHandout } from "./GiftHandout";
 import type { IRandomPicker } from "./IRandomPicker";
@@ -5,56 +6,92 @@ import type { IRandomPicker } from "./IRandomPicker";
 const MIN_GIFTS = 2;
 
 type GiftExchangeProps = {
-  giftNumbers: number[];
-  handouts: GiftHandout[];
+  giftNumbers: readonly number[];
+  starter: ExchangeStarter | null;
+  handouts: readonly GiftHandout[];
 };
 
+// The exchange is one chain: a random family starts, and the family whose gift was drawn is called next (BR-GEX-3).
 export class GiftExchange {
-  private constructor(
-    private readonly giftNumbers: readonly number[],
-    private handoutsInDrawOrder: readonly GiftHandout[],
-  ) {}
+  private constructor(private props: GiftExchangeProps) {}
 
-  static reconstitute({
-    giftNumbers,
-    handouts,
-  }: GiftExchangeProps): GiftExchange {
-    return new GiftExchange(
-      [...giftNumbers].sort((first, second) => first - second),
-      handouts,
-    );
+  static reconstitute(props: GiftExchangeProps): GiftExchange {
+    return new GiftExchange({
+      ...props,
+      giftNumbers: [...props.giftNumbers].sort(
+        (first, second) => first - second,
+      ),
+    });
   }
 
-  get handouts(): readonly GiftHandout[] {
-    return this.handoutsInDrawOrder;
+  get giftNumbers(): readonly number[] {
+    return this.props.giftNumbers;
+  }
+
+  get starter(): ExchangeStarter | null {
+    return this.props.starter;
   }
 
   get hasEnoughGifts(): boolean {
-    return this.giftNumbers.length >= MIN_GIFTS;
+    return this.props.giftNumbers.length >= MIN_GIFTS;
+  }
+
+  // Follows the chain itself instead of trusting the clock, so the order is always right.
+  get handoutsInDrawOrder(): GiftHandout[] {
+    const handoutByReceiver = new Map(
+      this.props.handouts.map((handout) => [handout.receiverNumber, handout]),
+    );
+    const chain: GiftHandout[] = [];
+    let next = handoutByReceiver.get(this.props.starter?.familyNumber ?? 0);
+    while (next && chain.length < this.props.handouts.length) {
+      chain.push(next);
+      next = handoutByReceiver.get(next.giftNumber);
+    }
+    return chain;
   }
 
   get calledNumber(): number | null {
-    return this.waitingNumbers()[0] ?? null;
+    if (!this.props.starter) return null;
+    const starterNumber = this.props.starter.familyNumber;
+    const latestHandout = this.handoutsInDrawOrder.at(-1);
+    if (!latestHandout) return starterNumber;
+    return latestHandout.giftNumber === starterNumber
+      ? null
+      : latestHandout.giftNumber;
   }
 
-  // A family's own gift is never in its spin. With two families left, the last one's own gift must leave now,
-  // or it would be the only one remaining for it (BR-GEX-6).
+  // The starter's gift waits for the last spin. Drawn earlier, it would call a family that already has its gift
+  // and leave the others waiting (BR-GEX-6).
   giftsInNextSpin(): number[] {
-    const [calledNumber, nextNumber, ...others] = this.waitingNumbers();
-    if (calledNumber === undefined) return [];
-
-    const giftsLeft = this.giftsLeft();
-    const isNextTheLast = nextNumber !== undefined && others.length === 0;
-    if (isNextTheLast && giftsLeft.includes(nextNumber)) return [nextNumber];
-    return giftsLeft.filter((giftNumber) => giftNumber !== calledNumber);
+    if (!this.props.starter || this.calledNumber === null) return [];
+    const starterNumber = this.props.starter.familyNumber;
+    const handedOut = new Set(
+      this.props.handouts.map((handout) => handout.giftNumber),
+    );
+    const giftsBeforeTheLast = this.props.giftNumbers.filter(
+      (number) => !handedOut.has(number) && number !== starterNumber,
+    );
+    return giftsBeforeTheLast.length > 0 ? giftsBeforeTheLast : [starterNumber];
   }
 
   findHandoutTo(receiverNumber: number): GiftHandout | null {
     return (
-      this.handoutsInDrawOrder.find(
+      this.props.handouts.find(
         (handout) => handout.receiverNumber === receiverNumber,
       ) ?? null
     );
+  }
+
+  drawStarter(random: IRandomPicker, now: Date): ExchangeStarter {
+    this.assertHasEnoughGifts();
+    if (this.props.starter) return this.props.starter;
+    const { giftNumbers } = this.props;
+    const starter: ExchangeStarter = {
+      familyNumber: giftNumbers[random.pickIndex(giftNumbers.length)],
+      drawnAt: now,
+    };
+    this.props = { ...this.props, starter };
+    return starter;
   }
 
   drawGiftFor(
@@ -62,7 +99,8 @@ export class GiftExchange {
     random: IRandomPicker,
     now: Date,
   ): GiftHandout {
-    if (!this.hasEnoughGifts) throw new GiftDrawRefusedError("needs-two-gifts");
+    this.assertHasEnoughGifts();
+    if (!this.props.starter) throw new GiftDrawRefusedError("no-starter-yet");
     if (this.calledNumber === null) {
       throw new GiftDrawRefusedError("exchange-finished");
     }
@@ -76,18 +114,14 @@ export class GiftExchange {
       giftNumber: giftsInSpin[random.pickIndex(giftsInSpin.length)],
       drawnAt: now,
     };
-    this.handoutsInDrawOrder = [...this.handoutsInDrawOrder, handout];
+    this.props = {
+      ...this.props,
+      handouts: [...this.props.handouts, handout],
+    };
     return handout;
   }
 
-  private waitingNumbers(): number[] {
-    return this.giftNumbers.filter((number) => !this.findHandoutTo(number));
-  }
-
-  private giftsLeft(): number[] {
-    const handedOut = new Set(
-      this.handoutsInDrawOrder.map((handout) => handout.giftNumber),
-    );
-    return this.giftNumbers.filter((number) => !handedOut.has(number));
+  private assertHasEnoughGifts(): void {
+    if (!this.hasEnoughGifts) throw new GiftDrawRefusedError("needs-two-gifts");
   }
 }

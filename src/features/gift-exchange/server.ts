@@ -4,21 +4,25 @@ import { GiftExchangeService } from "./application/GiftExchangeService";
 import {
   type DrawGiftInput,
   type DrawGiftResult,
+  type DrawStarterResult,
   type ExchangeFamily,
+  type ExchangeStarterDto,
+  exchangeStarterDtoSchema,
   type GiftExchangeDto,
   type GiftHandoutDto,
   giftExchangeDtoSchema,
   giftHandoutDtoSchema,
 } from "./contracts/gift-exchange-dto";
+import type { ExchangeStarter } from "./domain/ExchangeStarter";
 import { GiftDrawRefusedError } from "./domain/GiftDrawRefusedError";
 import type { GiftExchange } from "./domain/GiftExchange";
 import type { GiftHandout } from "./domain/GiftHandout";
 import { AttendanceGiftRegister } from "./infra/AttendanceGiftRegister";
 import { CryptoRandomPicker } from "./infra/crypto/CryptoRandomPicker";
-import { DrizzleGiftHandoutRepository } from "./infra/drizzle/DrizzleGiftHandoutRepository";
+import { DrizzleGiftExchangeRepository } from "./infra/drizzle/DrizzleGiftExchangeRepository";
 
 const service = new GiftExchangeService({
-  handouts: new DrizzleGiftHandoutRepository(currentDatabase),
+  exchanges: new DrizzleGiftExchangeRepository(currentDatabase),
   giftRegister: new AttendanceGiftRegister(),
   random: new CryptoRandomPicker(),
   now: () => new Date(),
@@ -42,9 +46,19 @@ function toHandoutDto(
   });
 }
 
+function toStarterDto(
+  starter: ExchangeStarter,
+  families: ExchangeFamily[],
+): ExchangeStarterDto {
+  return exchangeStarterDtoSchema.parse({
+    family: findFamily(families, starter.familyNumber),
+    drawnAt: starter.drawnAt.toISOString(),
+  });
+}
+
 function statusOf(exchange: GiftExchange): GiftExchangeDto["status"] {
   if (!exchange.hasEnoughGifts) return "needs-gifts";
-  if (exchange.handouts.length === 0) return "not-started";
+  if (!exchange.starter) return "not-started";
   return exchange.calledNumber === null ? "finished" : "in-progress";
 }
 
@@ -52,13 +66,32 @@ export async function getGiftExchange(): Promise<GiftExchangeDto> {
   const { exchange, families } = await service.load();
   return giftExchangeDtoSchema.parse({
     status: statusOf(exchange),
-    giftCount: families.length,
+    giftNumbers: exchange.giftNumbers,
+    starter: exchange.starter && toStarterDto(exchange.starter, families),
     calledFamily: findFamily(families, exchange.calledNumber),
     giftsInNextSpin: exchange.giftsInNextSpin(),
-    handouts: exchange.handouts.map((handout) =>
+    handouts: exchange.handoutsInDrawOrder.map((handout) =>
       toHandoutDto(handout, families),
     ),
   });
+}
+
+export async function drawStarter(): Promise<DrawStarterResult> {
+  try {
+    const { starter, numbersInSpin, families } = await runExclusively(() =>
+      service.drawStarter(),
+    );
+    return {
+      ok: true,
+      starter: toStarterDto(starter, families),
+      numbersInSpin: [...numbersInSpin],
+    };
+  } catch (error) {
+    if (error instanceof GiftDrawRefusedError) {
+      return { ok: false, error: error.refusal };
+    }
+    throw error;
+  }
 }
 
 export async function drawGift(input: DrawGiftInput): Promise<DrawGiftResult> {

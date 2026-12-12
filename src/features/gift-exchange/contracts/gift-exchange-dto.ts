@@ -18,9 +18,16 @@ export const giftHandoutDtoSchema = z.object({
 });
 export type GiftHandoutDto = z.infer<typeof giftHandoutDtoSchema>;
 
+export const exchangeStarterDtoSchema = z.object({
+  family: exchangeFamilySchema,
+  drawnAt: z.iso.datetime(),
+});
+export type ExchangeStarterDto = z.infer<typeof exchangeStarterDtoSchema>;
+
 export const giftExchangeDtoSchema = z.object({
   status: z.enum(["needs-gifts", "not-started", "in-progress", "finished"]),
-  giftCount: z.number(),
+  giftNumbers: z.array(z.number()),
+  starter: exchangeStarterDtoSchema.nullable(),
   calledFamily: exchangeFamilySchema.nullable(),
   giftsInNextSpin: z.array(z.number()),
   handouts: z.array(giftHandoutDtoSchema),
@@ -34,8 +41,13 @@ export type DrawGiftInput = z.infer<typeof drawGiftInputSchema>;
 
 export type GiftDrawRefusal =
   | "needs-two-gifts"
+  | "no-starter-yet"
   | "exchange-finished"
   | "family-not-called";
+
+export type DrawStarterResult =
+  | { ok: true; starter: ExchangeStarterDto; numbersInSpin: number[] }
+  | { ok: false; error: GiftDrawRefusal };
 
 export type DrawGiftResult =
   | { ok: true; handout: GiftHandoutDto; giftsInSpin: number[] }
