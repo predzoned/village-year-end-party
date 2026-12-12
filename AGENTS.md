@@ -1,6 +1,6 @@
 # Agent instructions
 
-This is a GitHub repository template, so it carries no business logic. Everything here (Node, React, TypeScript, scripts) should stay generic and extensible. The goal is a seamless developer experience for the consumer repo, from first setup to deployment.
+The product spec lives in `docs/mvp-business-spec/`, one file per section. Before planning a feature or writing business logic, open its index, `docs/mvp-business-spec/README.md`, then only the sections the task needs.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

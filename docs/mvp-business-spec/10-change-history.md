@@ -1,0 +1,9 @@
+[Index](README.md) · Previous: [9. Defaults, open questions and decisions](09-defaults-open-questions-and-decisions.md)
+
+# 10. Change history
+
+| Version | Date | Change | By |
+|---|---|---|---|
+| 0.1 | 2026-12-12 | First draft, from the product owner's feature list | Claude |
+| 0.2 | 2026-12-12 | The open question on what a drawn number means is answered, see 9.3; one gift per family; no big screen; families enter their own attendance; no automatic deletion; PWA. Defaults and rules renumbered | Claude |
+| 0.3 | 2026-12-12 | Review: staff PIN ([BR-GEN-7](06-cross-cutting-business-rules.md)); notice at check-in and recorded photo agreement ([BR-ATT-13](05-modules-and-features.md), [BR-ATT-8](05-modules-and-features.md), [BR-ATT-14](05-modules-and-features.md)); check-ins removable only before the first draw ([BR-ATT-12](05-modules-and-features.md)); called family shown before each exchange spin ([BR-GEX-3](05-modules-and-features.md)); set-aside raffle results made precise ([BR-RAF-6](05-modules-and-features.md)); wording fixes | Claude |

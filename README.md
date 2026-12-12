@@ -10,22 +10,22 @@
 <!-- PROJECT LOGO -->
 <br />
 <div align="center">
-  <a href="https://github.com/predzoned/next-vca-template">
+  <a href="https://github.com/predzoned/village-year-end-party">
     <!-- TODO: add a logo at public/logo.png, then uncomment -->
     <!-- <img src="public/logo.png" alt="Logo" width="80" height="80"> -->
   </a>
 
-  <h3 align="center">next-vca-template</h3>
+  <h3 align="center">Village Year-End Party</h3>
 
   <p align="center">
-    A Next.js starter organized as vertical slices, with clean architecture inside each slice.
+    Check in families, then draw the gift exchange and raffle winners fairly.
     <br />
     <a href="./AGENTS.md"><strong>Read the conventions »</strong></a>
     <br />
     <br />
-    <a href="https://github.com/predzoned/next-vca-template/issues/new?labels=bug">Report Bug</a>
+    <a href="https://github.com/predzoned/village-year-end-party/issues/new?labels=bug">Report Bug</a>
     &middot;
-    <a href="https://github.com/predzoned/next-vca-template/issues/new?labels=enhancement">Request Feature</a>
+    <a href="https://github.com/predzoned/village-year-end-party/issues/new?labels=enhancement">Request Feature</a>
   </p>
 </div>
 
@@ -46,7 +46,6 @@
         <li><a href="#prerequisites">Prerequisites</a></li>
         <li><a href="#installation">Installation</a></li>
         <li><a href="#claude-code-plugins">Claude Code plugins</a></li>
-        <li><a href="#make-it-yours">Make it yours</a></li>
       </ul>
     </li>
     <li>
@@ -75,7 +74,11 @@
 
 <!-- TODO: add a screenshot at public/screenshot.png and link it here -->
 
-`next-vca-template` is a GitHub repository template for starting a [Next.js](https://nextjs.org) app with a clear, scalable folder structure. It carries no business logic, only one small example feature (`users`) that shows how the pieces fit together.
+Check in families, then draw the gift exchange and raffle winners fairly.
+
+An app for one evening: the village community's year-end party. Each family checks in at the booth computer, has its photo taken and says whether it brought a gift. Later the host spins a roulette for the gift exchange and the raffle, and the family's photo appears when its number comes up. It replaces drawing names or numbers from pieces of paper.
+
+Read the full spec in [`docs/mvp-business-spec/`](./docs/mvp-business-spec/README.md).
 
 The code is organized as **vertical slices**: one slice = one bounded context (one area of the business, such as `users` or `orders`). Each slice owns its contracts, domain rules, use cases, infrastructure and UI. Nothing outside a slice knows how it works inside.
 
@@ -180,7 +183,7 @@ How to read the colors:
 <!-- GETTING STARTED -->
 ## Getting Started
 
-Follow these steps to create your own project from this template, run it on your computer, and make the docs and the app describe your product instead of the template.
+Follow these steps to run the project on your computer.
 
 ### Prerequisites
 
@@ -193,10 +196,10 @@ Follow these steps to create your own project from this template, run it on your
 
 ### Installation
 
-1. Create a new repo from this template. On GitHub, click **Use this template**, or use the GitHub CLI:
+1. Clone the repository
    ```sh
-   gh repo create my-app --template predzoned/next-vca-template --clone
-   cd my-app
+   git clone https://github.com/predzoned/village-year-end-party.git
+   cd village-year-end-party
    ```
 2. Install dependencies
    ```sh
@@ -243,32 +246,6 @@ Optional, only if you use Claude Code. `.claude/settings.json` lists the plugins
 3. Commit `.claude/settings.json`.
 4. Each teammate (and each of your other computers) runs the same install command once. The committed entry turns the plugin on for them but does not download it.
 
-### Make it yours
-
-Do this once, after the app runs.
-
-1. Paste your MVP business spec into `docs/mvp-business-spec.md`, replacing everything in that file. The top of the spec must have this shape:
-   ```markdown
-   # Bakery Orders
-
-   Take and track orders for a small bakery.
-
-   Staff enter orders at the counter, and the kitchen sees them live.
-
-   ## 1. Overview
-   ```
-   * `# Bakery Orders` is the product name.
-   * The first paragraph is the tagline, on one line.
-   * Any other paragraphs before the first `##` heading become the description in this README.
-   * Dates, authors and everything else go below the first `##` heading.
-2. Run the detach script
-   ```sh
-   pnpm template:detach
-   ```
-   It rewrites README.md, AGENTS.md, LICENSE, package.json and the app's name and tagline for your product. It also splits the spec into one file per section in `docs/mvp-business-spec/` (start at its `README.md`), deletes the single file, and removes the template-only scripts.
-3. Review the changes with `git diff`, then commit and push them.
-4. Set up GitHub's security features and require CI to pass before merging. These are repository settings, not files, so follow the two steps in [`SECURITY.md`](./SECURITY.md#set-up-github-once-per-repository).
-
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- USAGE -->
@@ -292,8 +269,6 @@ pnpm env:init   # create .env from .env.example
 pnpm env:sync   # rewrite .env.example from .env (values replaced by placeholders)
 pnpm env:check  # fail if .env.example is out of sync
 pnpm doc:split <source.md> <out-dir> # split a long markdown file into one linked file per section, plus an index
-pnpm template:detach # one-time: make the repo describe your product (see "Make it yours")
-pnpm template:try <spec.md> # for template maintainers: try the first-use steps on a throwaway copy of this repo (--full also installs, lints, tests and builds)
 ```
 
 ### Layout
@@ -301,7 +276,7 @@ pnpm template:try <spec.md> # for template maintainers: try the first-use steps 
 ```
 src/
 ├── app/                      # Next routing only, zero logic
-│   ├── site.ts               # product name and tagline; pnpm template:detach rewrites it
+│   ├── site.ts               # product name and tagline for the layout and home page
 │   └── (app)/users/page.tsx  # Server Component; calls the slice's server.ts directly
 ├── features/users/           # the example slice
 │   ├── contracts/            # zod schemas + DTO types; the slice's public shape
@@ -377,7 +352,7 @@ Installs are guarded against supply-chain attacks (package install scripts are b
 <!-- CONTRIBUTING -->
 ## Contributing
 
-Contributions are welcome. If you have a suggestion that would make this template better, fork the repo and open a pull request, or open an issue with the label "enhancement".
+Contributions are welcome. If you have a suggestion that would make this project better, fork the repo and open a pull request, or open an issue with the label "enhancement".
 
 1. Fork the project
 2. Create your feature branch (`git checkout -b feat/amazing-feature`)
@@ -398,24 +373,24 @@ Distributed under the MIT License. See [`LICENSE`](./LICENSE) for more informati
 <!-- CONTACT -->
 ## Contact
 
-Frederick Angelo E. Peraman | The Digital Tatay - [@predzoned](https://github.com/predzoned)
+Frederick Angelo Peraman - [@predzoned](https://github.com/predzoned)
 <!-- TODO: add an email or social handle if you want one listed -->
 
-Project Link: [https://github.com/predzoned/next-vca-template](https://github.com/predzoned/next-vca-template)
+Project Link: [https://github.com/predzoned/village-year-end-party](https://github.com/predzoned/village-year-end-party)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- MARKDOWN LINKS & IMAGES -->
-[contributors-shield]: https://img.shields.io/github/contributors/predzoned/next-vca-template.svg?style=for-the-badge
-[contributors-url]: https://github.com/predzoned/next-vca-template/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/predzoned/next-vca-template.svg?style=for-the-badge
-[forks-url]: https://github.com/predzoned/next-vca-template/network/members
-[stars-shield]: https://img.shields.io/github/stars/predzoned/next-vca-template.svg?style=for-the-badge
-[stars-url]: https://github.com/predzoned/next-vca-template/stargazers
-[issues-shield]: https://img.shields.io/github/issues/predzoned/next-vca-template.svg?style=for-the-badge
-[issues-url]: https://github.com/predzoned/next-vca-template/issues
-[license-shield]: https://img.shields.io/github/license/predzoned/next-vca-template.svg?style=for-the-badge
-[license-url]: https://github.com/predzoned/next-vca-template/blob/main/LICENSE
+[contributors-shield]: https://img.shields.io/github/contributors/predzoned/village-year-end-party.svg?style=for-the-badge
+[contributors-url]: https://github.com/predzoned/village-year-end-party/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/predzoned/village-year-end-party.svg?style=for-the-badge
+[forks-url]: https://github.com/predzoned/village-year-end-party/network/members
+[stars-shield]: https://img.shields.io/github/stars/predzoned/village-year-end-party.svg?style=for-the-badge
+[stars-url]: https://github.com/predzoned/village-year-end-party/stargazers
+[issues-shield]: https://img.shields.io/github/issues/predzoned/village-year-end-party.svg?style=for-the-badge
+[issues-url]: https://github.com/predzoned/village-year-end-party/issues
+[license-shield]: https://img.shields.io/github/license/predzoned/village-year-end-party.svg?style=for-the-badge
+[license-url]: https://github.com/predzoned/village-year-end-party/blob/main/LICENSE
 
 [Next.js]: https://img.shields.io/badge/next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white
 [Next-url]: https://nextjs.org/
