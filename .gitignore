@@ -44,3 +44,7 @@ next-env.d.ts
 # ai agent working docs (specs, plans)
 /docs/superpowers/
 
+
+# supabase command line leftovers
+/supabase/.temp/
+/supabase/.branches/

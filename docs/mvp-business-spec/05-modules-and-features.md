@@ -92,30 +92,38 @@
 
 ### F-GEX-1 Draw the gift exchange
 
-**Description.** The host spins the roulette. It lands on a number, which is the gift to be handed out. The screen shows the gift's number and the family that gave it: name, address and photo.
+**Description.** The first spin picks, at random, the family that goes first. From then on, each spin lands on a number, which is the gift to be handed out to the family being called. The screen shows the gift's number and the family that gave it: name, address and photo. That giving family is called next.
 
 **Roles.** Host
 
 **Business rules.**
 
-- BR-GEX-1 The number drawn is the gift to hand out, never the family that receives it.
+- BR-GEX-1 The number drawn is the gift to hand out, never the family that receives it. The only exception is the first spin, which picks the family that goes first.
 - BR-GEX-2 Only families that brought a gift receive one, and each receives exactly one.
-- BR-GEX-3 The product calls the receiving families in number order, one spin each ([D-6](09-defaults-open-questions-and-decisions.md)). Before each spin the screen shows the family being called: its number, name and photo.
+- BR-GEX-3 The first family is picked at random among the families with a gift, and that pick is recorded like any draw. After that, the family whose gift was just drawn is called next, one spin each. The exchange has started once the first family is picked. Before each spin the screen shows the family being called: its number, name and photo.
 - BR-GEX-4 A family does not receive its own gift ([D-7](09-defaults-open-questions-and-decisions.md)).
 - BR-GEX-5 A gift that was handed out cannot be drawn again.
-- BR-GEX-6 A draw never leaves the last family with only its own gift. A gift that would cause this is not in that spin, so near the end a spin can have only one gift in it.
+- BR-GEX-6 The first family's gift is not in any spin until it is the only one left, so the last family called receives it. Drawn earlier, it would call a family that already has its gift while others still wait.
 - BR-GEX-7 The exchange needs at least two gifts to start.
 
 **Acceptance criteria.**
 
+- **Scenario: The first family is picked**
+  Given only #1, #3, #5 and #8 brought gifts and the exchange has not started
+  When the Host spins
+  Then #1, #3, #5 or #8 is called first, each with the same chance
 - **Scenario: A gift is drawn**
-  Given only #1, #3, #5 and #8 brought gifts, #1 received gift 5, and #3 is called
+  Given only #1, #3, #5 and #8 brought gifts, and #5 is called first
   When the Host spins
-  Then the result is gift 1 or gift 8, each with the same chance, the giving family's photo is shown, and that gift is marked as received by #3
-- **Scenario: The last family is kept away from its own gift**
-  Given only #1, #3 and #5 brought gifts, #1 received gift 3, and #3 is called with gifts 1 and 5 left
-  When the Host spins
-  Then the result is gift 5, and #5 then receives gift 1
+  Then the result is gift 1, 3 or 8, each with the same chance, the giving family's photo is shown, and that gift is marked as received by #5
+- **Scenario: The picked family is next**
+  Given #5 was called and gift 8 was drawn
+  When the Host continues
+  Then #8 is called
+- **Scenario: The last family receives the first family's gift**
+  Given only #1, #5 and #8 brought gifts, #5 went first and received gift 8, and #8 received gift 1
+  When #1 is called and the Host spins
+  Then the result is gift 5, and the exchange is finished
 - **Scenario: Only one gift**
   Given only #4 brought a gift
   When the Host tries to start the exchange
@@ -159,7 +167,8 @@
 - BR-RAF-3 Only families that brought a gift are in the raffle.
 - BR-RAF-4 Each of them has exactly one entry.
 - BR-RAF-5 A family that won a prize leaves the raffle ([D-8](09-defaults-open-questions-and-decisions.md)).
-- BR-RAF-6 When the winner is not present, the Host can set the result aside and spin again. That family is not in the new spin for that prize, but stays in the raffle for later prizes. Every result that was set aside stays in the record of draws ([D-9](09-defaults-open-questions-and-decisions.md)).
+- BR-RAF-6 When the winner has already left the venue, the Host can spin again for the same prize, as often as needed. The family that left is out of the raffle for every later spin, and the roulette no longer shows its number. The raffle screen does not announce this. The first result stays in the record of draws, marked "spun again".
+- BR-RAF-7 Only the latest result can be spun again. When no other family is left to draw, the result stays.
 
 **Acceptance criteria.**
 
@@ -171,3 +180,7 @@
   Given every family with a gift has already won
   When the Host tries to spin
   Then the product refuses and says no entries are left
+- **Scenario: The winner has already left**
+  Given #5 won the "Rice cooker" but has left the venue
+  When the Host spins again for this prize
+  Then another family wins the "Rice cooker", #5 is in no later spin, and the record of draws shows both results
